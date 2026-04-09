@@ -1,0 +1,349 @@
+---
+title: "Low-level layout primitives in @skylane/api"
+description: "Stack, Inline, shapes, typography, media, and interactive building blocks for bespoke widget layouts and custom surfaces in the Skylane Widget SDK."
+---
+
+Primitives are the foundation underneath the [product components](/sdk/api/components). They give you direct control over layout, shapes, typography, media presentation, and interactivity. Reach for them when standard components do not cover your use case — or when you need intentionally bespoke composition.
+
+<Tip>
+Standard product components resolve theme tokens and handle layout automatically. Use primitives only when you need something that the component layer does not provide.
+</Tip>
+
+## Layout
+
+### Stack
+
+Vertical flex container. Children are arranged top-to-bottom with a configurable gap.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `spacing` | spacing token or number | — | Gap between children. Tokens: `xs`, `sm`, `md`, `lg`, `xl`. |
+| `alignment` | string | `"leading"` | Cross-axis alignment: `leading`, `center`, `trailing`. |
+| `frame` | object | — | See [frame object](#frame-object) below. |
+| `padding` | object or number | — | Inner padding. Accepts a number or `{ top, bottom, leading, trailing, vertical, horizontal }`. |
+
+### Inline
+
+Horizontal flex container. Children are arranged left-to-right.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `spacing` | spacing token or number | — | Gap between children. |
+| `alignment` | string | `"leading"` | Cross-axis alignment: `top`, `center`, `bottom`. |
+| `frame` | object | — | See [frame object](#frame-object) below. |
+| `padding` | object or number | — | Inner padding. |
+
+### Spacer
+
+Flexible spacer that expands to fill available space along the main axis of its parent container. Has no visual representation.
+
+### ScrollView
+
+Scrollable container. Wrap a `Stack` or list of items inside `ScrollView` when content may overflow.
+
+### Divider
+
+Thin horizontal rule used to visually separate content regions.
+
+---
+
+### Frame object
+
+`Stack`, `Inline`, `RoundedRect`, `Circle`, and most other primitives accept a `frame` prop:
+
+| Key | Type | Description |
+|---|---|---|
+| `width` | number | Fixed width. |
+| `height` | number | Fixed height. |
+| `maxWidth` | number or `"infinity"` | Maximum width. Use `Infinity` or the string `"infinity"`. |
+| `maxHeight` | number or `"infinity"` | Maximum height. Use `Infinity` or the string `"infinity"`. |
+
+<Note>
+Use the string `"infinity"` in JSX string props (e.g. `frame={{ maxWidth: "infinity" }}`). In JS expressions you can also pass the `Infinity` constant.
+</Note>
+
+---
+
+## Shapes
+
+Shapes are the lowest-level visual primitives. They render filled and stroked surfaces that you can layer content inside.
+
+### RoundedRect
+
+Rounded rectangle. The default surface for `Card`, `Badge`, and `Camera`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `frame` | object | Width/height/max constraints. |
+| `cornerRadius` | number | Corner radius in points. |
+| `fill` | string | Fill color (hex or CSS color). |
+| `strokeColor` | string | Border color. |
+| `strokeWidth` | number | Border width. Defaults to `1` when `strokeColor` is set. |
+| `clipShape` | object | Clips children: `{ type: "roundedRect", cornerRadius: number }`. |
+| `onClick` | function | Press handler. |
+
+### Circle
+
+Circular shape. Same props as `RoundedRect` minus `cornerRadius`.
+
+```tsx
+import { Image, RoundedRect, Stack, Text } from "@skylane/api";
+
+export default function Widget() {
+  return (
+    <Stack spacing={10}>
+      <RoundedRect
+        fill="#0f172a"
+        frame={{ maxWidth: "infinity", height: 112 }}
+        clipShape={{ type: "roundedRect", cornerRadius: 18 }}
+      >
+        <Image src="assets/cover.png" contentMode="fit" />
+      </RoundedRect>
+      <Text>Bundled local asset</Text>
+      <Text tone="secondary">Loaded from assets/cover.png</Text>
+    </Stack>
+  );
+}
+```
+
+---
+
+## Typography
+
+### Text
+
+All text rendering goes through `Text`. Use `variant` for hierarchy and `tone` for semantic meaning.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `variant` | string | — | Typography style. See variants below. |
+| `tone` | string | — | Semantic color. See tones below. |
+| `alignment` | `"leading" \| "center" \| "trailing"` | `"leading"` | Text alignment. |
+| `lineClamp` | number | — | Truncate after N lines. |
+
+**Variants:**
+
+| Value | Use |
+|---|---|
+| `title` | Primary card or section heading. |
+| `subtitle` | Section subheading. |
+| `body` | Default prose and list item text. |
+| `caption` | Supporting or secondary text. |
+| `label` | Form labels. |
+| `placeholder` | Placeholder or hint text. |
+
+**Tones:**
+
+| Value | Use |
+|---|---|
+| `primary` | Default foreground. |
+| `secondary` | De-emphasized text. |
+| `tertiary` | Furthest de-emphasized. |
+| `accent` | Branded or highlighted. |
+| `success` | Positive state. |
+| `warning` | Cautionary state. |
+| `destructive` | Error or danger. |
+| `onAccent` | Text placed over an accent surface. |
+
+<Tip>
+Use `tone` to express meaning, not visual hierarchy. Visual hierarchy comes from `variant`.
+</Tip>
+
+---
+
+## Media
+
+### Icon
+
+Renders an SF Symbol.
+
+| Prop | Type | Description |
+|---|---|---|
+| `symbol` | string | SF Symbol name (e.g. `"star.fill"`, `"play.circle"`). |
+| `size` | number | Icon size in points. |
+| `weight` | string | Symbol weight: `"regular"`, `"semibold"`, `"bold"`, etc. |
+| `color` | string | Icon color (hex or CSS color). |
+
+### Image
+
+Renders a local asset or remote image. The host fetches remote URLs — widget code never makes the network request directly.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `src` | string | — | `"assets/..."` for package-local files, or an `https://` URL. |
+| `contentMode` | `"fill" \| "fit"` | `"fill"` | `"fill"` crops to frame; `"fit"` letterboxes. |
+| `frame` | object | — | Width/height constraints. |
+
+```tsx
+import { Image, RoundedRect } from "@skylane/api";
+
+// Local asset
+export function LocalCover() {
+  return (
+    <RoundedRect frame={{ width: 56, height: 56 }} clipShape={{ type: "roundedRect", cornerRadius: 14 }}>
+      <Image src="assets/cover.png" contentMode="fit" />
+    </RoundedRect>
+  );
+}
+
+// Remote image
+export function RemoteCover({ url }: { url: string }) {
+  return (
+    <RoundedRect
+      fill="#0f172a"
+      frame={{ maxWidth: "infinity", height: 112 }}
+      clipShape={{ type: "roundedRect", cornerRadius: 18 }}
+    >
+      <Image src={url} contentMode="fit" />
+    </RoundedRect>
+  );
+}
+```
+
+### Camera
+
+Live camera preview. Automatically applies a `roundedRect` clip shape, a canvas background, and a `maxWidth/maxHeight: Infinity` frame. Override any of these via props.
+
+| Prop | Type | Description |
+|---|---|---|
+| `frame` | object | Override frame. Defaults to `{ maxWidth: Infinity, maxHeight: Infinity }`. |
+| `clipShape` | object | Override clip shape. Defaults to `{ type: "roundedRect", cornerRadius: theme.radius.lg }`. |
+| `background` | string | Override background color. Defaults to `theme.colors.surfaceCanvas`. |
+
+### Marquee
+
+Scrolling text ticker. Expands to `maxWidth: Infinity` by default.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `active` | boolean | `true` | Whether scrolling is active. |
+| `delay` | number | `1.2` | Seconds before scrolling starts. |
+| `speed` | number | `30` | Scroll speed in points per second. |
+| `gap` | number | `28` | Gap between the end and the repeated start. |
+| `fadeEdges` | boolean | `true` | Fades the leading and trailing edges. |
+
+---
+
+## Interactive
+
+Interactive primitives fire press events and accept `onClick` as a React-style alias.
+
+### Button
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `title` | string | — | Button label. |
+| `variant` | `"default" \| "primary" \| "secondary" \| "outline" \| "ghost" \| "destructive"` | `"default"` | Visual style. `"default"` and `"primary"` map to the same filled style. |
+| `onClick` | function | — | Press handler. |
+| `disabled` | boolean | — | Disables the button. |
+
+### Row
+
+Full-width pressable row. Used as the base of `ListItem`.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `variant` | `"default" \| "secondary" \| "accent" \| "ghost"` | `"default"` | Row surface style. |
+| `onClick` | function | — | Press handler. |
+
+### IconButton
+
+Icon-only button. Default variant is `"ghost"`.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `symbol` | string | — | SF Symbol name. |
+| `variant` | `"default" \| "primary" \| "secondary" \| "subtle" \| "ghost" \| "destructive"` | `"ghost"` | Visual style. |
+| `size` | string | — | Button size. |
+| `onClick` | function | — | Press handler. |
+
+### Checkbox
+
+Toggle. Prefer `onCheckedChange` over `onChange`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `checked` | boolean | Controlled checked state. |
+| `onCheckedChange` | `(checked: boolean) => void` | Called with the new boolean value when toggled. |
+| `disabled` | boolean | Disables the checkbox. |
+
+### Input
+
+Text input. Prefer `onValueChange` and `onSubmitValue` over `onChange` and `onSubmit`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` | string | Controlled value. |
+| `placeholder` | string | Placeholder text. |
+| `onValueChange` | `(value: string) => void` | Called on every keystroke. |
+| `onSubmitValue` | `(value: string) => void` | Called on return / submit. |
+| `disabled` | boolean | Disables the input. |
+
+---
+
+## Overlay
+
+`Overlay` positions content above a container. It must be a direct child of the container it decorates.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `placement` | string | `"center"` | Where to anchor. See values below. |
+| `inset` | inset token or number | `"none"` | Inward offset from the container edge. |
+| `offset` | number | — | Additional pixel offset from the anchor. |
+
+**Placement values:**
+
+<AccordionGroup>
+  <Accordion title="All placement values">
+    | Value | Position |
+    |---|---|
+    | `top-start` | Top-left corner |
+    | `top` | Top center |
+    | `top-end` | Top-right corner |
+    | `start` | Left center |
+    | `center` | Center |
+    | `end` | Right center |
+    | `bottom-start` | Bottom-left corner |
+    | `bottom` | Bottom center |
+    | `bottom-end` | Bottom-right corner |
+  </Accordion>
+</AccordionGroup>
+
+```tsx
+import { Image, RoundedRect, Stack, Text, usePreference } from "@skylane/api";
+
+export default function Widget() {
+  const [imageUrl] = usePreference("imageUrl");
+  const [title] = usePreference("title");
+
+  return (
+    <Stack spacing={10}>
+      <RoundedRect
+        fill="#0f172a"
+        frame={{ maxWidth: "infinity", height: 112 }}
+        clipShape={{ type: "roundedRect", cornerRadius: 18 }}
+      >
+        <Image src={imageUrl} contentMode="fit" />
+      </RoundedRect>
+      <Text>{title ?? "Remote image"}</Text>
+      <Text tone="secondary">Configured through widget preferences</Text>
+    </Stack>
+  );
+}
+```
+
+---
+
+## Related
+
+<CardGroup cols={3}>
+  <Card title="Components" icon="layout-panel-left" href="/sdk/api/components">
+    Opinionated product components built on top of these primitives.
+  </Card>
+  <Card title="Hooks" icon="webhook" href="/sdk/api/hooks">
+    React hooks for storage, preferences, cameras, and media.
+  </Card>
+  <Card title="Preferences" icon="sliders" href="/sdk/preferences">
+    Declare and read user-configurable widget preferences.
+  </Card>
+</CardGroup>

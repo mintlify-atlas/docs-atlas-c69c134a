@@ -1,0 +1,91 @@
+{
+  "projectType": "saas",
+  "projectName": "Skylane",
+  "projectDescription": "A macOS productivity app that turns the MacBook notch into an always-available widget hub, with a Raycast-inspired SDK for building custom widgets.",
+  "theme": "almond",
+  "primaryColor": "#5B8EF0",
+  "lightColor": null,
+  "darkColor": "#0F1014",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "User Guide",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Using Skylane",
+            "pages": [
+              "using/views",
+              "using/widgets",
+              "using/settings"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Widget SDK",
+        "groups": [
+          {
+            "group": "Building Widgets",
+            "pages": [
+              "sdk/overview",
+              "sdk/quickstart",
+              "sdk/manifest",
+              "sdk/preferences"
+            ]
+          },
+          {
+            "group": "API Reference",
+            "pages": [
+              "sdk/api/components",
+              "sdk/api/primitives",
+              "sdk/api/hooks"
+            ]
+          },
+          {
+            "group": "CLI",
+            "pages": [
+              "sdk/cli/commands",
+              "sdk/cli/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Notch widget hub — expands the MacBook notch into an interactive workspace",
+    "Multiple views — organize widgets across named, icon-tagged view tabs",
+    "Hover or click to open — configurable interaction mode with adjustable hover delay",
+    "Global keyboard shortcut — toggle the lane from anywhere with a custom hotkey",
+    "Widget SDK — Raycast-inspired extensions API with React components and host-backed hooks",
+    "Hot-reload development — `skylane dev` watches and rebuilds widgets live",
+    "Per-instance widget preferences — host-managed configuration via Settings > Widgets",
+    "Accent color theming — choose from multiple system accent colors",
+    "Launch at login — runs silently in the background as a macOS accessory app"
+  ],
+  "publicApiSurface": [
+    "skylane dev",
+    "skylane build",
+    "skylane lint",
+    "@skylane/api: Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter",
+    "@skylane/api: Section, SectionHeader, SectionTitle, SectionDescription",
+    "@skylane/api: List, ListItem, ListItemTitle, ListItemDescription, ListItemAction",
+    "@skylane/api: Field, Label, Description, Input, Checkbox",
+    "@skylane/api: Button, Row, IconButton",
+    "@skylane/api: EmptyState, Badge, Toolbar, ToolbarButton",
+    "@skylane/api: DropdownMenu, DropdownMenuTriggerButton, DropdownMenuItem, DropdownMenuCheckboxItem",
+    "@skylane/api: Stack, Inline, Spacer, ScrollView, Divider, Circle, RoundedRect",
+    "@skylane/api: Text, Icon, Image, Camera, Overlay, Marquee",
+    "@skylane/api: useLocalStorage, usePreference, useCameras, useMedia, useTheme, usePromise, useFetch",
+    "@skylane/api: LocalStorage, openURL",
+    "Widget manifest fields: id, title, icon, minSpan, maxSpan, description, theme, entry, preferences"
+  ]
+}

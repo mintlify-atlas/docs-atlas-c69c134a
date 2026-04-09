@@ -1,0 +1,62 @@
+---
+title: "Install Skylane on your MacBook (macOS 14+ required)"
+description: "Download and install Skylane on a MacBook with a notch running macOS 14 Sonoma or later. The app is up and running in under a minute."
+---
+
+Skylane is distributed as a signed macOS app inside a `.dmg` disk image. Installation follows the standard macOS drag-to-Applications pattern, and the app configures itself on first launch with no extra steps required.
+
+## System requirements
+
+| Requirement | Minimum |
+|---|---|
+| macOS | 14 Sonoma or later |
+| Mac model | MacBook with built-in notch |
+
+Compatible MacBook models include MacBook Pro (2021 or later, 14-inch and 16-inch) and MacBook Air (M2 or later).
+
+<Warning>
+  Skylane will not display the lane on Macs without a notch (older MacBook Pro, MacBook Air M1, Mac mini, iMac, Mac Studio, Mac Pro). The app will launch but the lane panel will not appear.
+</Warning>
+
+## Install Skylane
+
+<Steps>
+  <Step title="Download the DMG">
+    Download the latest `Skylane-vX.Y.Z.dmg` from the [Skylane releases page](https://github.com/itstauq/SkyLane/releases).
+  </Step>
+  <Step title="Open the disk image">
+    Double-click the downloaded `.dmg` file. A Finder window opens showing the Skylane app icon and an Applications folder shortcut.
+  </Step>
+  <Step title="Drag Skylane to Applications">
+    Drag **Skylane.app** onto the **Applications** folder shortcut in the disk image window.
+  </Step>
+  <Step title="Eject the disk image">
+    Once the copy finishes, eject the disk image by right-clicking it in the Finder sidebar and selecting **Eject**.
+  </Step>
+  <Step title="Launch Skylane">
+    Open **Launchpad** or **Finder → Applications** and double-click **Skylane**. macOS may ask you to confirm that you want to open an app downloaded from the internet — click **Open**.
+  </Step>
+</Steps>
+
+## First launch behavior
+
+When Skylane runs for the first time it:
+
+- Registers itself to **launch at login** automatically. You can change this later in **Settings → General**.
+- Appears as a **menu bar icon** (enabled by default). The menu bar icon gives you quick access to Settings, update checks, and Quit. You can hide it in **Settings → General** if you prefer a cleaner menu bar.
+- Shows **no Dock icon**. Skylane is a macOS accessory app. All interaction happens through the notch lane or the menu bar icon.
+
+<Tip>
+  If you do not see the lane after launching, make sure you are running Skylane on a MacBook that has a physical camera notch and that your display is set to its native resolution in **System Settings → Displays**.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Get started" icon="rocket" href="/quickstart">
+    Hover to open the lane, create a view, and add your first widget.
+  </Card>
+  <Card title="Configure settings" icon="gear" href="/using/settings">
+    Adjust open mode, keyboard shortcut, accent color, and more.
+  </Card>
+</CardGroup>

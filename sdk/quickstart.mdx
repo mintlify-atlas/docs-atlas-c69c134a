@@ -1,0 +1,153 @@
+---
+title: "Build your first Skylane widget"
+description: "Create a widget package from scratch, add the skylane manifest, write a React component, and see it running in Skylane with hot reload."
+---
+
+This guide walks you through building a minimal Skylane widget from an empty directory. By the end you will have a working widget running in Skylane with live hot reload as you edit.
+
+<Steps>
+  <Step title="Create a package directory and package.json">
+    Create a new directory for your widget and add a `package.json` with the `skylane` manifest block. The manifest is how Skylane identifies and renders your widget.
+
+    ```json package.json
+    {
+      "name": "@acme/skylane-widget-hello",
+      "private": true,
+      "scripts": {
+        "dev": "skylane dev",
+        "build": "skylane build",
+        "lint": "skylane lint"
+      },
+      "devDependencies": {
+        "skylane": "^0.1.0"
+      },
+      "dependencies": {
+        "@skylane/api": "^0.1.0"
+      },
+      "skylane": {
+        "id": "com.acme.hello",
+        "title": "Hello",
+        "icon": "sparkles",
+        "minSpan": 3,
+        "maxSpan": 6,
+        "entry": "src/index.tsx"
+      }
+    }
+    ```
+
+    The `skylane` block is required. `id` must be unique across all installed widgets. `minSpan` and `maxSpan` set the column range Skylane uses to size the widget.
+
+    See the [manifest reference](/sdk/manifest) for all available fields.
+  </Step>
+
+  <Step title="Install dependencies">
+    Install the CLI as a dev dependency and the component library as a runtime dependency:
+
+    ```bash
+    npm install --save-dev skylane
+    npm install @skylane/api
+    ```
+
+    `skylane` provides the `dev`, `build`, and `lint` commands. `@skylane/api` is what your widget code imports — components, hooks, and primitives.
+  </Step>
+
+  <Step title="Create src/index.tsx">
+    Create a `src/` directory and add `index.tsx`. Your widget must export a default function that Skylane calls to render it.
+
+    ```tsx src/index.tsx
+    import {
+      Button,
+      Card,
+      CardContent,
+      CardDescription,
+      CardTitle,
+      Field,
+      Input,
+      Section,
+      useLocalStorage,
+    } from "@skylane/api";
+
+    export default function Widget({ environment }) {
+      const [draft, setDraft] = useLocalStorage("draft", "");
+
+      console.info(`render span=${environment.span} draft=${draft.length}`);
+
+      return (
+        <Section spacing="md">
+          <Card>
+            <CardContent>
+              <CardTitle>Hello from Skylane</CardTitle>
+              <CardDescription>{`Span ${environment.span} • Draft ${draft.length}`}</CardDescription>
+            </CardContent>
+          </Card>
+
+          <Field>
+            <Input
+              value={draft}
+              placeholder="Capture a note"
+              onValueChange={setDraft}
+            />
+          </Field>
+
+          <Button title="Clear" variant="secondary" onClick={() => setDraft("")} />
+        </Section>
+      );
+    }
+    ```
+
+    `environment.span` tells you how many columns the widget occupies. Use it to adapt your layout for narrow and wide placements. `useLocalStorage` persists `draft` across widget reloads — unlike React state, it survives a restart.
+
+    <Note>
+      The default export must be a function. Named exports are ignored by the runtime.
+    </Note>
+  </Step>
+
+  <Step title="Run skylane dev">
+    Start the development server from inside your widget directory:
+
+    ```bash
+    npx skylane dev
+    ```
+
+    Or use the npm script you added in step 1:
+
+    ```bash
+    npm run dev
+    ```
+
+    `skylane dev` builds your widget into `.skylane/build/index.cjs`, registers it with Skylane, and begins watching for changes. Build output is printed to the terminal.
+  </Step>
+
+  <Step title="See it in Skylane">
+    Open Skylane. Your widget appears in the widget picker under the `id` and `title` you declared in the manifest. Add it to a panel to see it running.
+
+    From here, the dev loop is:
+
+    1. edit `src/index.tsx` (or any file in `src/` or `assets/`)
+    2. save
+    3. see the widget reload in Skylane automatically
+
+    No manual refresh or restart is needed. `skylane dev` detects the change within 250 ms and rebuilds.
+
+    <Tip>
+      Use `console.info(...)` in your widget for quick debugging — output appears in the `skylane dev` terminal.
+    </Tip>
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Manifest reference" icon="file-code" href="/sdk/manifest">
+    Add a theme, description, or preferences to your manifest.
+  </Card>
+  <Card title="Configuring preferences" icon="sliders" href="/sdk/preferences">
+    Let users configure your widget with host-managed preference values.
+  </Card>
+  <Card title="API components" icon="layers" href="/sdk/api/components">
+    Explore the full set of product components and primitives.
+  </Card>
+  <Card title="API hooks" icon="hook" href="/sdk/api/hooks">
+    `useLocalStorage`, `usePreference`, `useCameras`, and more.
+  </Card>
+</CardGroup>

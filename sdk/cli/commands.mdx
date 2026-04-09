@@ -1,0 +1,145 @@
+---
+title: "skylane CLI command reference"
+description: "Complete reference for the skylane CLI: build widgets for production, run a live-reloading dev server, and validate your widget manifest."
+---
+
+The `skylane` CLI ships with three commands that cover the full widget development lifecycle. Use `skylane dev` while you work, `skylane build` to produce a distributable artifact, and `skylane lint` to validate your manifest before publishing.
+
+## npm scripts
+
+Add these scripts to your widget's `package.json` so you can run the CLI through npm:
+
+```json
+"scripts": {
+  "dev": "skylane dev",
+  "build": "skylane build",
+  "lint": "skylane lint"
+}
+```
+
+---
+
+## `skylane dev`
+
+**Alias:** `skylane develop`
+
+Starts a live development session. Run this command from your widget package directory while Skylane is open.
+
+```bash
+skylane dev
+# or
+skylane develop
+```
+
+<Steps>
+  <Step title="Validate the manifest">
+    Reads `package.json` and validates the `skylane` block — the same checks as `skylane lint`. The command exits immediately if validation fails.
+  </Step>
+  <Step title="Register the widget">
+    Creates a symlink at `~/Library/Application Support/Skylane/Widgets/<widget-id>` pointing to your local package directory so Skylane can load it.
+  </Step>
+  <Step title="Notify the app">
+    Sends a `start` event to the running Skylane app via the `skylane://cli/` URL scheme so the app prepares to receive live updates.
+  </Step>
+  <Step title="Run an initial build">
+    Builds the widget immediately so it appears in the app as soon as `dev` starts.
+  </Step>
+  <Step title="Watch for changes">
+    Polls `package.json`, `src/`, and `assets/` every **250 ms**. When a change is detected, a rebuild is queued with a **150 ms** debounce to avoid redundant builds during rapid saves.
+  </Step>
+  <Step title="Notify on build result">
+    After each rebuild, sends a `build-success` or `build-failure` event to the app. Build errors are also printed to the terminal.
+  </Step>
+  <Step title="Shut down cleanly">
+    On `SIGINT`, `SIGTERM`, `SIGQUIT`, or `SIGHUP` (e.g. pressing Ctrl-C), sends a `stop` event to the app and exits.
+  </Step>
+</Steps>
+
+**Output:** `.skylane/build/index.cjs`
+
+<Note>
+  The Skylane app must be running when you start `skylane dev`. If no running installation is found, the CLI prints a warning and continues — but the app will not receive live reload events.
+</Note>
+
+---
+
+## `skylane build`
+
+Produces a production-ready build of your widget.
+
+```bash
+skylane build
+```
+
+<Steps>
+  <Step title="Validate the manifest">
+    Reads and validates the `skylane` block in `package.json` before bundling.
+  </Step>
+  <Step title="Bundle with esbuild">
+    Bundles your widget entry file with the following esbuild configuration:
+
+    | Option | Value |
+    |--------|-------|
+    | `platform` | `browser` |
+    | `format` | `cjs` |
+    | `target` | `es2022` |
+    | `jsx` | `automatic` |
+    | `jsxImportSource` | `@skylane/api` |
+
+  </Step>
+  <Step title="Enforce runtime restrictions">
+    The build fails if any built-in Node.js module that is not on the allowlist is imported. Only `buffer`, `crypto`, `events`, `path`, `querystring`, `string_decoder`, `url`, and `util` are available in the widget runtime.
+  </Step>
+  <Step title="Check for dynamic imports">
+    After bundling, the output is scanned for `import()` expressions. The build fails if any are found — dynamic imports are not supported in the widget runtime.
+  </Step>
+  <Step title="Copy assets">
+    Copies your `assets/` directory to `.skylane/build/assets/`.
+  </Step>
+</Steps>
+
+**Output:** `.skylane/build/index.cjs`
+
+<Tip>
+  Run `skylane build` before distributing your widget. The `dev` command skips some production checks that `build` enforces.
+</Tip>
+
+---
+
+## `skylane lint`
+
+Validates your widget manifest and entry file without producing a build.
+
+```bash
+skylane lint
+```
+
+Lint checks the following:
+
+- `skylane.id` and `skylane.title` are non-empty strings
+- `skylane.minSpan` and `skylane.maxSpan` are integers
+- `minSpan` is greater than `0`
+- `maxSpan` is greater than or equal to `minSpan`
+- The entry file (default `src/index.tsx`) exists on disk
+- Each preference has `name`, `title`, and `type`
+- No two preferences share the same `name`
+- All preference `type` values are one of: `textfield`, `password`, `checkbox`, `dropdown`, `camera`
+
+Lint exits with a non-zero code on the first validation error, making it safe to use in CI.
+
+---
+
+## Build output
+
+Both `skylane build` and `skylane dev` write into the `.skylane/build/` directory:
+
+```text
+.skylane/
+  build/
+    index.cjs      ← bundled widget
+    assets/        ← copied from your package assets/
+```
+
+<Note>
+  Add `.skylane/` to your `.gitignore`. The build directory is generated and should not be committed.
+</Note>

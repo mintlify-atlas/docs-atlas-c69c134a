@@ -1,0 +1,70 @@
+---
+title: "Skylane Widget SDK overview"
+description: "Learn how the Skylane Widget SDK is structured, what the skylane CLI and @skylane/api packages do, and how the hot-reload dev loop works."
+---
+
+The Skylane Widget SDK gives you everything you need to build, develop, and ship widgets for Skylane. It ships as two npm packages — `skylane` (the CLI) and `@skylane/api` (the component and hook library) — and is designed around a simple file layout and a fast hot-reload development loop.
+
+## Packages
+
+The SDK is split into two focused packages.
+
+<CardGroup cols={2}>
+  <Card title="skylane CLI" icon="terminal">
+    Runs `skylane dev`, `skylane build`, and `skylane lint`. Validates your manifest, bundles your widget with esbuild into `.skylane/build/index.cjs`, and registers it with the running Skylane app for hot reload. Requires Node.js 20 or later.
+  </Card>
+  <Card title="@skylane/api" icon="code">
+    The React component and hook library your widget code imports at runtime. Provides product components (`Card`, `List`, `Section`, `Field`, …), low-level primitives (`Stack`, `Text`, `Image`, …), and host-backed hooks (`usePreference`, `useLocalStorage`, `useCameras`, `useMedia`).
+  </Card>
+</CardGroup>
+
+## Widget architecture
+
+Every widget is a self-contained npm package with three parts:
+
+- **`package.json`** — declares dependencies and the `skylane` manifest block, which sets the widget ID, title, icon, span range, theme, and preferences
+- **`src/index.tsx`** — the entry file that default-exports a React component; this is what Skylane renders
+- **`assets/`** — optional directory for package-local images and other static files; copied into the build output automatically
+
+```text
+my-widget/
+  package.json
+  assets/
+  src/
+    index.tsx
+```
+
+The build output lives at `.skylane/build/index.cjs`. The `assets/` directory is copied alongside it as `.skylane/build/assets/`.
+
+## Development loop
+
+`skylane dev` is the primary command during development. It:
+
+1. validates your manifest
+2. builds the widget into `.skylane/build/index.cjs`
+3. registers it with the running Skylane app
+4. watches `package.json`, `src/`, and `assets/` for changes
+5. rebuilds and notifies Skylane on every save
+
+The result is an edit → save → see loop with no manual steps.
+
+<Tip>
+  Run `npx skylane lint` at any time to validate your manifest and entry file without starting a full dev server.
+</Tip>
+
+## Explore the SDK
+
+<CardGroup cols={2}>
+  <Card title="Build your first widget" icon="rocket" href="/sdk/quickstart">
+    Step-by-step guide from an empty directory to a running widget.
+  </Card>
+  <Card title="Manifest reference" icon="file-code" href="/sdk/manifest">
+    Every field in the `skylane` block — required, optional, and validation rules.
+  </Card>
+  <Card title="API components" icon="layers" href="/sdk/api/components">
+    Product components and primitives exported by `@skylane/api`.
+  </Card>
+  <Card title="CLI commands" icon="terminal" href="/sdk/cli/commands">
+    Reference for `skylane dev`, `build`, and `lint`.
+  </Card>
+</CardGroup>

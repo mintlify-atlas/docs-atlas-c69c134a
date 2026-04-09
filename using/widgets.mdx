@@ -1,0 +1,130 @@
+---
+title: "Adding and configuring widgets in Skylane"
+description: "Add widgets to any view, resize their column span, and configure per-instance preferences — passwords, toggles, dropdowns — from the Widgets settings tab."
+---
+
+Widgets are the building blocks of each Skylane view. Every widget occupies one or more columns in the view's 12-column grid. You can add multiple instances of the same widget to different views, and each instance stores its own independent preferences.
+
+## The column layout system
+
+The Skylane lane is divided into **12 equal columns**. Each widget occupies a contiguous range of those columns, defined by two properties:
+
+- **Span** — how many columns wide the widget is.
+- **Start position** — which column the widget begins at (columns are numbered from 1).
+
+Every widget declares a minimum span (`minSpan`) and a maximum span (`maxSpan`) in its manifest. You can resize a widget within that allowed range while in edit mode.
+
+## Adding a widget to a view
+
+<Steps>
+  <Step title="Enter edit mode">
+    Expand Skylane, then click **Edit** in the top-right area of the expanded panel.
+  </Step>
+  <Step title="Open the widget menu">
+    If the view is empty, click anywhere in the empty area to open the widget picker. If the view already has widgets, an **Add** slot appears at the right edge of the existing widgets — click it to open the picker.
+  </Step>
+  <Step title="Choose a widget">
+    Select a widget from the list. The widget is added at the next available column position using its minimum span.
+  </Step>
+  <Step title="Save changes">
+    Click the **checkmark** button to save, or the **X** button to discard any changes made during this edit session.
+  </Step>
+</Steps>
+
+## Resizing a widget
+
+While in edit mode, each widget card shows **−** and **+** controls in its top-left corner. Use them to shrink or grow the widget by one column at a time. A control is disabled when the widget is already at its minimum or maximum span, or when there are not enough free columns to expand.
+
+## Reordering widgets
+
+In edit mode, drag a widget card left or right to swap it with its neighbor. Widgets animate into their new positions as you drag.
+
+## Removing a widget
+
+In edit mode, click the **trash** icon in the top-right corner of a widget card to remove it from the view.
+
+## Built-in widgets
+
+Skylane ships with three built-in widgets:
+
+| Widget | ID |
+|---|---|
+| Capture | `com.skylane.capture` |
+| Camera Preview | `com.skylane.camera-preview` |
+| Music | `com.skylane.music` |
+
+The **Home** view uses all three by default. Additional widgets can be installed from the SDK or third-party sources.
+
+## Configuring widget preferences
+
+Many widgets expose configurable preferences — API keys, camera selections, toggle flags, and so on. You manage these in **Settings > Widgets**.
+
+### Opening widget settings
+
+Click the **gear** icon in the top-right of the expanded panel to open Skylane Settings, then select the **Widgets** tab. You can also click **Open Widget Settings** directly from the "Configuration Required" banner on any widget that has unmet required preferences.
+
+### The Widgets settings layout
+
+The Widgets settings page has two areas:
+
+**View and widget selector (top)**
+
+A read-only replica of the tab strip shows all your views. Click a tab to switch to that view. Below the tabs, widget cards appear side by side, matching the view's column layout. Click a card to select the widget instance you want to configure.
+
+**Configuration and Info panels (below)**
+
+Once you select a widget, two sections appear:
+
+- **Configuration** — lists each configurable preference with its input control.
+- **Info** — shows read-only metadata: view name, span, start column, widget ID, and instance ID.
+
+### Preference input types
+
+<AccordionGroup>
+  <Accordion title="Text field">
+    A plain text input. Type the value and press Return or click away to save. The field shows a placeholder when empty.
+  </Accordion>
+  <Accordion title="Password">
+    Identical to a text field but the value is masked. Use this for API keys, tokens, and other secrets. Values are stored securely.
+  </Accordion>
+  <Accordion title="Checkbox (toggle)">
+    A toggle switch for boolean preferences. Flip it on or off; the change saves immediately.
+  </Accordion>
+  <Accordion title="Dropdown (select)">
+    A pop-up menu listing available options. Click to open the menu and select an item. The selection saves immediately.
+  </Accordion>
+  <Accordion title="Camera">
+    A special dropdown that lists connected camera devices by name. Select the device you want the widget to use.
+  </Accordion>
+</AccordionGroup>
+
+### Required preferences
+
+When a preference is marked **Required**, a small amber **Required** badge appears next to its label. If any required preferences are missing when Skylane tries to render a widget, the widget shows a **"Configuration Required"** state instead of its normal content.
+
+<Warning>
+  A widget in the "Configuration Required" state will not render until all required preferences have been filled in. Click **Open Widget Settings** in the widget card to jump directly to that widget's configuration.
+</Warning>
+
+### The Info section
+
+The Info section at the bottom of each widget's configuration page provides identifiers that are useful for debugging and SDK development:
+
+| Field | Description |
+|---|---|
+| View | The name of the view this widget instance belongs to |
+| Span | Number of columns the widget occupies |
+| Start position | Column number where the widget begins (1-indexed) |
+| Widget ID | The stable identifier declared in the widget manifest |
+| Instance ID | A unique UUID assigned to this specific placement of the widget |
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Organize your workspace with views" icon="layout-panel-top" href="/using/views">
+    Create and manage views to organize your widget layouts.
+  </Card>
+  <Card title="Skylane settings reference" icon="gear" href="/using/settings">
+    See all settings available in the General and Widgets tabs.
+  </Card>
+</CardGroup>

@@ -1,0 +1,371 @@
+---
+title: "@skylane/api product UI components"
+description: "High-level product components for building cards, sections, lists, forms, dropdown menus, toolbars, and utility surfaces in the Skylane Widget SDK."
+---
+
+`@skylane/api` ships two layers: opinionated product components that handle layout, spacing, and theming automatically, and low-level primitives for bespoke composition. This page covers the product layer. Reach for these components first — they resolve against the widget theme, accept semantic `inset` tokens, and encode the interaction patterns Skylane users expect.
+
+## Cards
+
+`Card` is the primary surface component. It renders a rounded rectangle with a stroke and optional size preset. Compose it with `CardHeader`, `CardContent`, and `CardFooter` to build structured card layouts.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `variant` | `"default" \| "secondary" \| "accent" \| "ghost"` | `"default"` | Surface color and stroke style. |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Height preset: `sm` = 94 pt, `md` = fluid, `lg` = 110 pt. |
+| `frame` | object | `{ maxWidth: Infinity }` | Override the resolved frame. |
+| `cornerRadius` | number | theme `radius.md` | Override the corner radius. |
+| `onClick` | function | — | Press handler. |
+| `overlay` | element or object | — | Shorthand for placing an `Overlay` child. |
+
+`CardHeader`, `CardContent`, and `CardFooter` all accept an `inset` prop that maps to spacing tokens:
+
+| Token | Value |
+|---|---|
+| `"none"` | 0 |
+| `"xs"` | theme `spacing.xs` |
+| `"sm"` | theme `spacing.sm` |
+| `"md"` | theme `spacing.md` |
+| `"lg"` | theme `spacing.lg` |
+| `"xl"` | theme `spacing.xl` |
+
+`Overlay` placed as a direct child of `Card` positions content above the card surface. Supported `placement` values: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`.
+
+```tsx
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardTitle,
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTriggerButton,
+  Overlay,
+} from "@skylane/api";
+
+export default function Widget() {
+  return (
+    <Card>
+      <Overlay placement="top-end" inset="sm">
+        <DropdownMenu trigger={<DropdownMenuTriggerButton symbol="ellipsis" appearance="overlay" />}>
+          <DropdownMenuItem>Edit</DropdownMenuItem>
+        </DropdownMenu>
+      </Overlay>
+      <CardContent>
+        <CardTitle>Weekly Review</CardTitle>
+        <CardDescription>3 notes waiting for triage</CardDescription>
+      </CardContent>
+      <CardFooter>
+        <Button title="Open" />
+        <Button title="Dismiss" variant="secondary" />
+      </CardFooter>
+    </Card>
+  );
+}
+```
+
+### Sub-components
+
+**`CardHeader`** — `Stack` with leading alignment. Default padding: `lg` top/sides, `sm` bottom. Accepts `inset`, `spacing`, `alignment`.
+
+**`CardTitle`** — `Text` with `variant="title"` and `tone="primary"`.
+
+**`CardDescription`** — `Text` with `variant="body"` and `tone="secondary"`.
+
+**`CardContent`** — `Stack` with full padding on all sides (`lg`). Accepts `inset`, `spacing`, `alignment`.
+
+**`CardFooter`** — `Inline` with center alignment and `lg` side padding. Accepts `inset`, `spacing`, `alignment`.
+
+---
+
+## Sections
+
+`Section` is a full-width `Stack` for top-level widget layout. Use it as the outermost container when you need consistent vertical spacing between cards, fields, and other blocks.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `spacing` | spacing token or number | `"md"` | Gap between children. |
+| `inset` | inset token | — | Padding around the section. |
+| `alignment` | string | `"leading"` | Content alignment. |
+
+**`SectionHeader`** — `Stack` with `xs` spacing for a title + description pair.
+
+**`SectionTitle`** — `Text` with `variant="subtitle"` and `tone="primary"`.
+
+**`SectionDescription`** — `Text` with `variant="caption"` and `tone="secondary"`.
+
+```tsx
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+  Field,
+  Input,
+  Section,
+  useLocalStorage,
+} from "@skylane/api";
+
+export default function Widget({ environment }) {
+  const [draft, setDraft] = useLocalStorage("draft", "");
+
+  return (
+    <Section spacing="md">
+      <Card>
+        <CardContent>
+          <CardTitle>Hello from Skylane</CardTitle>
+          <CardDescription>{`Span ${environment.span} • Draft ${draft.length}`}</CardDescription>
+        </CardContent>
+      </Card>
+
+      <Field>
+        <Input
+          value={draft}
+          placeholder="Capture a note"
+          onValueChange={setDraft}
+        />
+      </Field>
+
+      <Button title="Clear" variant="secondary" onClick={() => setDraft("")} />
+    </Section>
+  );
+}
+```
+
+---
+
+## Lists
+
+`List` renders a vertical stack of rows. Set `scrollable` to make it overflow-scrollable.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `scrollable` | boolean | `false` | Wraps children in a `ScrollView`. |
+| `spacing` | spacing token or number | `"sm"` | Gap between items. |
+| `inset` | inset token | — | Padding around the list. |
+
+`ListItem` renders a `Row` with structured slot layout.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `leadingAccessory` | element | — | Content to the left of the title/description stack. |
+| `trailingAccessory` | element | — | Content to the right (after any actions). |
+| `variant` | `"default" \| "secondary" \| "accent" \| "ghost"` | `"default"` | Row surface style. |
+| `onClick` | function | — | Press handler. |
+
+Use `ListItemTitle`, `ListItemDescription`, and `ListItemAction` as direct children of `ListItem`:
+
+- **`ListItemTitle`** — `Text` with `variant="body"`, `tone="primary"`, and `lineClamp=1`.
+- **`ListItemDescription`** — `Text` with `variant="caption"` and `tone="secondary"`.
+- **`ListItemAction`** — Renders its children into the trailing action slot (before `trailingAccessory`), with a spacer pushing them to the end.
+
+---
+
+## Forms
+
+`Field` is a labeled input group.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `spacing` | spacing token or number | `"xs"` | Gap between label, input, and description. |
+| `inset` | inset token | — | Padding around the field. |
+
+**`Label`** — `Text` with `variant="label"` and `tone="primary"`.
+
+**`Description`** — `Text` with `variant="caption"` and `tone="secondary"`.
+
+**`Input`** — Text input.
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` | string | Controlled value. |
+| `placeholder` | string | Placeholder text. |
+| `onValueChange` | `(value: string) => void` | Called on every keystroke. Preferred over `onChange`. |
+| `onSubmitValue` | `(value: string) => void` | Called on submit (return key). Preferred over `onSubmit`. |
+| `disabled` | boolean | Disables the input. |
+
+**`Checkbox`** — Toggle control.
+
+| Prop | Type | Description |
+|---|---|---|
+| `checked` | boolean | Controlled checked state. |
+| `onCheckedChange` | `(checked: boolean) => void` | Called when toggled. Preferred over `onChange`. |
+| `disabled` | boolean | Disables the checkbox. |
+
+```tsx
+import {
+  Checkbox,
+  Description,
+  Field,
+  Input,
+  List,
+  ListItem,
+  ListItemAction,
+  ListItemTitle,
+} from "@skylane/api";
+
+export default function Widget() {
+  return (
+    <>
+      <Field>
+        <Input placeholder="Capture a task" />
+        <Description>Press return to save it.</Description>
+      </Field>
+
+      <List scrollable spacing="sm">
+        <ListItem
+          leadingAccessory={<Checkbox checked />}
+          trailingAccessory={<Input value="2m" disabled />}
+        >
+          <ListItemTitle>Ship camera widget polish</ListItemTitle>
+          <ListItemAction />
+        </ListItem>
+      </List>
+    </>
+  );
+}
+```
+
+---
+
+## Utility
+
+### EmptyState
+
+Centered placeholder shown when a list or view has no content.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `symbol` | string | `"sparkles"` | SF Symbol name for the icon. |
+| `title` | string | — | Primary message. |
+| `description` | string | — | Supporting text. |
+| `action` | element | — | Action button rendered below the description. |
+| `variant` | `"default" \| "secondary"` | `"secondary"` | `"default"` uses accent color for the icon. |
+
+### Badge
+
+Pill-shaped label for statuses and counts.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `variant` | `"default" \| "secondary" \| "outline"` | `"default"` | Surface and text color. `"default"` uses the accent surface. |
+| `size` | `"md" \| "lg"` | `"md"` | Padding and font size. |
+| `symbol` | string | — | Optional SF Symbol shown before the text. |
+
+### Toolbar
+
+Full-width `Inline` for transport controls and grouped icon actions.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `spacing` | spacing token or number | `"sm"` | Gap between buttons. |
+| `inset` | inset token | — | Padding around the toolbar. |
+
+**`ToolbarButton`** — Renders an `IconButton` when `symbol` is provided, otherwise a labeled `Button`.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `symbol` | string | — | SF Symbol name. Renders an icon button when set. |
+| `title` | string | — | Label text. Used when `symbol` is not set. |
+| `variant` | string | `"secondary"` | Button variant. |
+| `size` | string | `"md"` | Button size. |
+
+```tsx
+import { Toolbar, ToolbarButton } from "@skylane/api";
+
+export default function Widget() {
+  return (
+    <Toolbar spacing="lg">
+      <ToolbarButton symbol="backward.fill" variant="secondary" size="md" />
+      <ToolbarButton symbol="play.fill" variant="default" size="xl" />
+      <ToolbarButton symbol="forward.fill" variant="secondary" size="md" />
+    </Toolbar>
+  );
+}
+```
+
+---
+
+## Menus
+
+`DropdownMenu` renders a contextual menu. For the common case, pass a trigger element via the `trigger` prop.
+
+| Prop | Type | Description |
+|---|---|---|
+| `trigger` | element | Shorthand trigger. Prefer this over `DropdownMenuTrigger` for most menus. |
+| `label` | element | Alias for `trigger`. |
+
+**`DropdownMenuTriggerButton`** — Pre-built trigger button.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `symbol` | string | `"ellipsis"` | SF Symbol for the icon. |
+| `appearance` | `"toolbar" \| "overlay"` | `"toolbar"` | `"overlay"` renders a translucent pill suited for placement over images or video. `"toolbar"` renders a standard icon button. |
+| `size` | string | `"sm"` | Button size when `appearance="toolbar"`. |
+| `variant` | string | `"secondary"` | Button variant when `appearance="toolbar"`. |
+
+**`DropdownMenuItem`** — A pressable ghost button menu item. Accepts `onClick` or `onPress`.
+
+**`DropdownMenuCheckboxItem`** — A toggleable menu item. Accepts `checked` and `onCheckedChange`.
+
+**`DropdownMenuLoadingItem`** — Disabled item with a loading label. Defaults to `"Loading…"`.
+
+**`DropdownMenuErrorItem`** — Disabled item showing an error message. Reads from `error.message` or falls back to `"Unable to load."`.
+
+**`DropdownMenuSeparator`** — Horizontal divider between menu sections.
+
+```tsx
+import {
+  Camera,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuErrorItem,
+  DropdownMenuLoadingItem,
+  DropdownMenuSeparator,
+  DropdownMenuTriggerButton,
+  Overlay,
+} from "@skylane/api";
+
+export default function Widget() {
+  return (
+    <Camera>
+      <Overlay placement="top-end" inset="sm">
+        <DropdownMenu
+          trigger={<DropdownMenuTriggerButton symbol="gearshape.fill" appearance="overlay" />}
+        >
+          <DropdownMenuLoadingItem>Loading Cameras…</DropdownMenuLoadingItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuErrorItem>Unable to load cameras</DropdownMenuErrorItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuCheckboxItem checked>Mirror Preview</DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuCheckboxItem>Show Labels</DropdownMenuCheckboxItem>
+        </DropdownMenu>
+      </Overlay>
+    </Camera>
+  );
+}
+```
+
+<Note>
+`Overlay` must be a direct child of the component it decorates. The `DropdownMenuTrigger` and `DropdownMenuContent` compound components are available for advanced composition, but the `trigger` prop shorthand covers the vast majority of use cases.
+</Note>
+
+---
+
+## Related
+
+<CardGroup cols={3}>
+  <Card title="Primitives" icon="layers" href="/sdk/api/primitives">
+    Low-level layout, shape, typography, and interactive primitives.
+  </Card>
+  <Card title="Hooks" icon="webhook" href="/sdk/api/hooks">
+    React hooks for storage, preferences, and host-backed resources.
+  </Card>
+  <Card title="Manifest" icon="file-json" href="/sdk/manifest">
+    Declare widget metadata, span, theme, and preferences.
+  </Card>
+</CardGroup>

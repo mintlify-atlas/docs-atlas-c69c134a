@@ -1,0 +1,105 @@
+---
+title: "Skylane settings reference"
+description: "Complete reference for Skylane settings — system behavior, interaction mode, appearance, keyboard shortcuts, widget preferences, and auto-update controls."
+---
+
+Open Skylane Settings by clicking the **gear** icon in the top-right area of the expanded panel, or by right-clicking the Skylane menu bar icon and choosing **Settings**. The settings window is divided into three tabs: **General**, **Widgets**, and **About**.
+
+## General tab
+
+### System
+
+| Setting | Description |
+|---|---|
+| **Launch at login** | Start Skylane automatically when you log in to macOS. Enabled by default. |
+| **Show menu bar icon** | Display the Skylane icon in the menu bar. Disable this if you prefer to interact with the lane directly. |
+
+### Updates
+
+| Setting | Description |
+|---|---|
+| **Automatically check for updates** | Let Skylane check for new releases in the background. |
+| **Automatically download updates** | Download updates automatically when a new version is found. Requires automatic checks to be enabled. |
+| **Check for Updates…** | Trigger an immediate check for a new release. The button shows "Checking…" while a check is in progress. |
+
+<Note>
+  Automatic downloads are only available in builds distributed through the standard update channel. The option is disabled for other build types.
+</Note>
+
+### Interaction
+
+| Setting | Description | Default |
+|---|---|---|
+| **Open Skylane** | Choose whether Skylane expands on **Click** or on **Hover** over the bar. | Hover |
+| **Hover delay** | When hover mode is active, set how long the cursor must rest over the bar before Skylane expands. Range: 0.1 s – 1.0 s, in 0.1 s steps. | 0.3 s |
+| **Remember last view** | When enabled, Skylane reopens on the view you were last using. When disabled, it always returns to the first view. | On |
+
+<Info>
+  The **Hover delay** slider is only visible when **Open Skylane** is set to **Hover**.
+</Info>
+
+### Appearance
+
+| Setting | Options | Description |
+|---|---|---|
+| **Accent color** | White, Red, Blue, Green, Orange, Pink | Sets the highlight color used for selected tabs, active buttons, and focus states throughout the lane and settings window. |
+
+### Shortcuts
+
+| Setting | Description |
+|---|---|
+| **Keyboard shortcuts** | Master switch to enable or disable all global keyboard shortcuts. Off by default. |
+| **Toggle Skylane** | A global hotkey that opens or closes the Skylane panel from anywhere on your Mac. Default: **⌥⌘Space**. |
+
+<Tip>
+  Click **Record Hotkey** next to the Toggle Skylane shortcut to capture a new key combination. Press the keys you want to use, and Skylane saves the combination immediately.
+</Tip>
+
+## Widgets tab
+
+The Widgets tab lets you configure per-instance preferences for every widget placed in any view.
+
+### View selector
+
+A read-only tab strip at the top of the page mirrors your views. Click a tab to see the widgets in that view.
+
+### Widget selector
+
+Below the view tabs, cards representing each widget in the selected view appear side by side in their column order. Click a card to select the widget instance you want to configure. The selected card is highlighted with the current accent color.
+
+### Configuration section
+
+Lists every configurable preference exposed by the selected widget. If a widget has no preferences, the section displays "This widget has no configurable preferences."
+
+Preferences marked with an amber **Required** badge must be filled in before the widget can render. See [Adding and configuring widgets](/using/widgets) for a full description of each input type.
+
+### Info section
+
+Displays read-only metadata for the selected widget instance:
+
+| Field | Description |
+|---|---|
+| **View** | The name of the view containing this widget |
+| **Span** | How many columns wide the widget is |
+| **Start position** | The column the widget starts at (1-indexed) |
+| **Widget ID** | The stable identifier declared in the widget's manifest |
+| **Instance ID** | The unique UUID for this specific placement |
+
+<Note>
+  If no views contain any widgets yet, the Widgets tab shows a placeholder prompting you to add widgets to a view first.
+</Note>
+
+## About tab
+
+The About tab shows the current Skylane version and build number, along with links to the project repository, issue tracker, and the developer's profiles.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Organize your workspace with views" icon="layout-panel-top" href="/using/views">
+    Learn how to create, rename, and reorder views.
+  </Card>
+  <Card title="Adding and configuring widgets" icon="square-plus" href="/using/widgets">
+    Add widgets to views and configure their per-instance preferences.
+  </Card>
+</CardGroup>

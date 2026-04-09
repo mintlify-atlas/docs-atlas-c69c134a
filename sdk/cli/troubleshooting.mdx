@@ -1,0 +1,182 @@
+---
+title: "Troubleshooting Skylane widget development"
+description: "Diagnose and fix common issues with the skylane CLI, widget manifest validation, build errors, and live development with the Skylane app."
+---
+
+This page covers the most common problems you may encounter when building and running Skylane widgets — from manifest validation failures and build errors to runtime behavior in the app.
+
+<Note>
+  All build output is written to `.skylane/build/` in your widget package directory. Check that directory and your terminal output first when diagnosing issues.
+</Note>
+
+---
+
+<AccordionGroup>
+  <Accordion title='Widget shows "Configuration Required"'>
+    Skylane displays a **Configuration Required** state instead of rendering the widget when a required preference has no usable value.
+
+    **Common causes:**
+
+    - A preference has `required: true` and has never been filled in.
+    - A `textfield` or `password` preference was saved as an empty string — empty strings count as missing for required text-like fields.
+    - A `dropdown` preference has a `default` value that does not appear in the `data` array.
+
+    **How to fix:**
+
+    <Steps>
+      <Step title="Open widget settings in Skylane">
+        Go to **Settings → Widgets**, select the widget instance from the panel preview, then open the **Configuration** tab.
+      </Step>
+      <Step title="Fill in required preferences">
+        Enter a non-empty value for every required `textfield` or `password` preference.
+      </Step>
+      <Step title="Check dropdown defaults">
+        If a `dropdown` preference has a `default`, make sure that value appears in the preference's `data` array. Run `skylane lint` to catch this at the manifest level.
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="skylane lint fails">
+    `skylane lint` validates the `skylane` block in `package.json` and exits with an error on the first problem it finds.
+
+    **What to check:**
+
+    - A `skylane` block exists in `package.json` at the top level.
+    - `skylane.id` and `skylane.title` are non-empty strings.
+    - `skylane.minSpan` and `skylane.maxSpan` are integers, with `minSpan > 0` and `maxSpan >= minSpan`.
+    - The entry file (`src/index.tsx` by default, or whatever `skylane.entry` points to) exists on disk.
+    - Every preference object has `name`, `title`, and `type`.
+    - No two preferences share the same `name`.
+    - Every preference `type` is one of: `textfield`, `password`, `checkbox`, `dropdown`, `camera`.
+
+    ```json
+    {
+      "skylane": {
+        "id": "com.acme.hello",
+        "title": "Hello",
+        "minSpan": 3,
+        "maxSpan": 6,
+        "entry": "src/index.tsx"
+      }
+    }
+    ```
+
+    <Tip>
+      Run `skylane lint` in CI before every release to catch manifest problems early.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Remote image doesn't load">
+    The Skylane host image pipeline fetches remote images — not your widget code. The pipeline has strict requirements:
+
+    - The URL **must** use `https://`. Plain `http://` URLs are not supported.
+    - The server response must have an image content type. A URL that returns HTML or redirects to a non-image resource will not display.
+
+    **How to fix:**
+
+    <Steps>
+      <Step title="Confirm the URL scheme">
+        Check that the image URL starts with `https://`, not `http://`.
+      </Step>
+      <Step title="Verify the response type">
+        Open the URL in a browser and confirm the page actually shows the image (not a webpage wrapping it).
+      </Step>
+      <Step title="Make the URL configurable">
+        If the image URL comes from user input, declare it as a required `textfield` preference and read it with `usePreference("imageUrl")`. This lets the user correct the URL without a rebuild.
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="Build fails: dynamic import not supported">
+    The widget runtime does not support `import()`. If your widget code or a dependency uses dynamic imports, the build will fail with:
+
+    ```
+    Dynamic import is unsupported in the widget runtime. .skylane/build/index.cjs still contains import(...).
+    ```
+
+    **How to fix:**
+
+    Replace all dynamic imports with static imports at the top of the file:
+
+    ```tsx
+    // Not supported in the widget runtime
+    const { something } = await import("./module");
+
+    // Use static imports instead
+    import { something } from "./module";
+    ```
+
+    If the dynamic import comes from a third-party dependency, look for a build that does not use code splitting, or find an alternative package.
+  </Accordion>
+
+  <Accordion title="Widget not updating in the app">
+    `skylane dev` sends live reload events to the Skylane app over the `skylane://cli/` URL scheme. If the widget is not updating, the app may not be receiving those events.
+
+    **What to check:**
+
+    - The Skylane app is open and running **before** you run `skylane dev`. If no installation is found, the CLI prints: `Warning: no running Skylane installations found; no app was notified.`
+    - The terminal shows `Built <widget-id>` after each save. If it shows a build error instead, fix the error — the app will not reload until a successful build completes.
+    - The widget ID in `skylane.id` matches the symlink registered in `~/Library/Application Support/Skylane/Widgets/`.
+
+    <Tip>
+      Stop `skylane dev` with Ctrl-C and restart it after reopening the Skylane app. This sends a fresh `start` event.
+    </Tip>
+  </Accordion>
+
+  <Accordion title='Build fails: "built-in module not available"'>
+    Widget code runs in a sandboxed, browser-like environment. Most built-in Node.js modules are not available at runtime.
+
+    The build will fail with an error like:
+
+    ```
+    Built-in module "node:fs" is not available in the widget runtime.
+    ```
+
+    **Allowed built-in modules:**
+
+    | Module | Notes |
+    |--------|-------|
+    | `buffer` | |
+    | `crypto` | |
+    | `events` | |
+    | `path` | |
+    | `querystring` | |
+    | `string_decoder` | |
+    | `url` | |
+    | `util` | |
+
+    All other Node built-ins (`fs`, `http`, `net`, `os`, `child_process`, etc.) are blocked.
+
+    **How to fix:**
+
+    Remove or replace any imports of restricted modules. For networking, use the browser-native `fetch` API or `@skylane/api`'s `useFetch` hook instead of `http`/`https`. For file access, use the `assets/` directory and reference files with package-relative paths.
+  </Accordion>
+
+  <Accordion title='Symlink error: "Refusing to replace unmanaged widget install"'>
+    When `skylane dev` tries to register your widget, it creates a symlink at:
+
+    ```
+    ~/Library/Application Support/Skylane/Widgets/<widget-id>
+    ```
+
+    If a non-symlink entry already exists at that path — for example, a widget installed through a normal distribution channel — the CLI refuses to overwrite it and exits with:
+
+    ```
+    Refusing to replace unmanaged widget install at <path>
+    ```
+
+    **How to fix:**
+
+    <Steps>
+      <Step title="Check the existing install">
+        Inspect `~/Library/Application Support/Skylane/Widgets/<widget-id>` to understand what is there. Only remove it if you are sure it is safe to do so.
+      </Step>
+      <Step title="Remove the existing install through Skylane">
+        Where possible, uninstall the widget through the Skylane app UI before running `skylane dev` to avoid leaving orphaned data.
+      </Step>
+      <Step title="Change the widget ID">
+        If you are developing a new widget and the ID conflicts with an installed widget, update `skylane.id` in your `package.json` to a unique value.
+      </Step>
+    </Steps>
+  </Accordion>
+</AccordionGroup>

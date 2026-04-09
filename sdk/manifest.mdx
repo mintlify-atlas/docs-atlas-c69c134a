@@ -1,0 +1,116 @@
+---
+title: "Widget manifest reference"
+description: "Complete reference for every field in the skylane block inside package.json, including validation rules and supported theme and preference values."
+---
+
+Every Skylane widget declares a `skylane` block in its `package.json`. The CLI reads this block before every build to validate the widget, register it with the host, and resolve the entry file. Invalid manifests cause `skylane dev`, `skylane build`, and `skylane lint` to exit with an error.
+
+## Complete example
+
+```json package.json
+{
+  "name": "@acme/skylane-widget-hello",
+  "private": true,
+  "scripts": {
+    "dev": "skylane dev",
+    "build": "skylane build",
+    "lint": "skylane lint"
+  },
+  "devDependencies": {
+    "skylane": "^0.1.0"
+  },
+  "dependencies": {
+    "@skylane/api": "^0.1.0"
+  },
+  "skylane": {
+    "id": "com.acme.hello",
+    "title": "Hello",
+    "description": "A minimal example widget",
+    "icon": "sparkles",
+    "theme": "emerald",
+    "minSpan": 3,
+    "maxSpan": 6,
+    "entry": "src/index.tsx"
+  }
+}
+```
+
+## Required fields
+
+<ParamField path="skylane.id" type="string" required>
+  Unique reverse-DNS identifier for the widget. Used by Skylane to register, store, and route the widget across installs. Must be non-empty. Example: `"com.acme.hello"`.
+</ParamField>
+
+<ParamField path="skylane.title" type="string" required>
+  Display name shown in the Skylane widget picker and settings panel. Must be non-empty. Example: `"Hello"`.
+</ParamField>
+
+<ParamField path="skylane.icon" type="string" required>
+  SF Symbol name used as the widget icon in the Skylane UI. Example: `"sparkles"`, `"square.and.pencil"`, `"network"`.
+</ParamField>
+
+<ParamField path="skylane.minSpan" type="number" required>
+  Minimum number of columns the widget occupies. Must be a positive integer greater than 0 and less than or equal to `maxSpan`. The host supports up to 12 columns.
+</ParamField>
+
+<ParamField path="skylane.maxSpan" type="number" required>
+  Maximum number of columns the widget can occupy. Must be an integer greater than or equal to `minSpan`. The host supports up to 12 columns.
+</ParamField>
+
+## Optional fields
+
+<ParamField path="skylane.description" type="string">
+  Short description of the widget shown in the Skylane widget picker. Example: `"Quickly capture thoughts and tasks"`.
+</ParamField>
+
+<ParamField path="skylane.theme" type="string">
+  Opts the widget into a curated platform color theme. Standard components resolve their styling from this theme automatically — most widgets do not need manual color assignments. The resolved theme is available in widget code through `useTheme()`.
+
+  Supported values: `neutral`, `amber`, `blue`, `cyan`, `emerald`, `fuchsia`, `green`, `indigo`, `lime`, `orange`, `pink`.
+</ParamField>
+
+<ParamField path="skylane.entry" type="string" default="src/index.tsx">
+  Path to the widget entry file, relative to the package directory. The file must exist when the CLI runs. Defaults to `src/index.tsx` if omitted.
+</ParamField>
+
+<ParamField path="skylane.preferences" type="array">
+  Array of preference definitions for this widget. Preferences are host-managed configuration values that users set per widget instance inside Skylane. See [Configuring widget preferences](/sdk/preferences) for the full preference field reference.
+</ParamField>
+
+## Validation rules
+
+The CLI enforces these rules before every build. `skylane lint` runs only the validation step without building.
+
+| Rule | Details |
+|------|---------|
+| `id` must be non-empty | A missing or empty string causes an immediate error. |
+| `title` must be non-empty | A missing or empty string causes an immediate error. |
+| `minSpan` must be a positive integer | Must be an integer and strictly greater than `0`. |
+| `maxSpan` must be an integer ≥ `minSpan` | Must be an integer and at least equal to `minSpan`. |
+| Entry file must exist | The resolved path (default `src/index.tsx`) must be present on disk. |
+| Max 12 columns | The host currently supports up to 12 columns. |
+
+<Warning>
+  Preference `name` values must be unique within a widget. Duplicate names cause a validation error.
+</Warning>
+
+## Theme values
+
+When `theme` is set, Skylane resolves that theme's color tokens and makes them available to all standard components automatically. Use `useTheme()` only when you need advanced or bespoke customization.
+
+```json
+"theme": "pink"
+```
+
+Available themes: `neutral`, `amber`, `blue`, `cyan`, `emerald`, `fuchsia`, `green`, `indigo`, `lime`, `orange`, `pink`.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Configuring preferences" icon="sliders" href="/sdk/preferences">
+    Document and declare the `skylane.preferences` array.
+  </Card>
+  <Card title="CLI commands" icon="terminal" href="/sdk/cli/commands">
+    How `skylane dev`, `build`, and `lint` use the manifest.
+  </Card>
+</CardGroup>

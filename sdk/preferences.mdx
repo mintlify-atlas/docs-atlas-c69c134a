@@ -1,0 +1,255 @@
+---
+title: "Configuring widget preferences"
+description: "Declare host-managed preferences in the widget manifest, read them with usePreference, and understand how required preferences block rendering."
+---
+
+Widget preferences are host-managed configuration values that users set per widget instance inside Skylane. They are the right tool for anything the user should control — API tokens, account IDs, display modes, and user-chosen labels. They are intentionally separate from `LocalStorage`, which is for widget-owned internal state.
+
+## Preferences vs LocalStorage
+
+| | Preferences | LocalStorage |
+|---|---|---|
+| Who controls it | Skylane (host) | Widget code |
+| Set by | User, in Skylane settings | Widget code at runtime |
+| Declared in | `skylane.preferences` manifest block | Not declared |
+| Read with | `usePreference("name")` | `useLocalStorage("key", default)` |
+| Included in `LocalStorage.allItems()` | No | Yes |
+
+Use preferences for: API tokens, account IDs, user-chosen labels, display modes.
+
+Use `LocalStorage` for: cached counters, dismissed UI state, local widget data.
+
+## Declaring preferences in the manifest
+
+Add a `preferences` array to the `skylane` block in `package.json`. Each entry is an object with at least `name`, `title`, and `type`.
+
+```json package.json
+{
+  "skylane": {
+    "id": "com.acme.remote-image",
+    "title": "Remote Image",
+    "description": "Remote image example",
+    "icon": "network",
+    "minSpan": 3,
+    "maxSpan": 12,
+    "entry": "src/index.tsx",
+    "preferences": [
+      {
+        "name": "imageUrl",
+        "title": "Image URL",
+        "description": "HTTPS image URL to display in the widget.",
+        "type": "textfield",
+        "placeholder": "https://example.com/image.png",
+        "required": true
+      },
+      {
+        "name": "caption",
+        "title": "Caption",
+        "type": "textfield",
+        "default": "Remote image"
+      },
+      {
+        "name": "fitImage",
+        "title": "Fit Image",
+        "label": "Show the full image",
+        "type": "checkbox",
+        "default": true
+      },
+      {
+        "name": "theme",
+        "title": "Theme",
+        "type": "dropdown",
+        "default": "dark",
+        "data": [
+          { "title": "Dark", "value": "dark" },
+          { "title": "Light", "value": "light" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Reading preferences in widget code
+
+Use the `usePreference` hook to read a preference value by name. The hook returns a tuple in the same shape as `useState`.
+
+```tsx src/index.tsx
+import { Image, RoundedRect, Stack, Text, usePreference } from "@skylane/api";
+
+export default function Widget() {
+  const [imageUrl] = usePreference("imageUrl");
+  const [title] = usePreference("title");
+
+  return (
+    <Stack spacing={10}>
+      <RoundedRect
+        fill="#0f172a"
+        frame={{ maxWidth: "infinity", height: 112 }}
+        clipShape={{ type: "roundedRect", cornerRadius: 18 }}
+      >
+        <Image src={imageUrl} contentMode="fit" />
+      </RoundedRect>
+      <Text>{title ?? "Remote image"}</Text>
+      <Text tone="secondary">Configured through widget preferences</Text>
+    </Stack>
+  );
+}
+```
+
+## Value resolution order
+
+Skylane resolves each preference value before widget code runs, in this order:
+
+1. Saved value for this widget instance
+2. Manifest `default`
+3. `undefined`
+
+Optional preferences without a saved value or default resolve to `undefined`. Your widget code should handle `undefined` gracefully — for example, `title ?? "Remote image"` above.
+
+## Required preferences
+
+When a preference has `required: true` and still resolves to no usable value:
+
+- the widget does not render normally
+- Skylane shows a host **Configuration Required** state instead
+- the user can open that widget instance's settings directly from there
+
+For `textfield` and `password` fields specifically, an empty string counts as missing — a required text field is not satisfied by `""`.
+
+<Note>
+  Optional fields with no saved value and no `default` resolve to `undefined`. Required fields with no saved value and no `default` block rendering entirely.
+</Note>
+
+## Preference field reference
+
+Every preference object must include `name`, `title`, and `type`. All other fields depend on the type.
+
+<ParamField path="name" type="string" required>
+  Internal identifier used with `usePreference("name")`. Must be unique within the widget. No two preferences in the same widget may share a name.
+</ParamField>
+
+<ParamField path="title" type="string" required>
+  Human-readable label shown in the Skylane settings panel.
+</ParamField>
+
+<ParamField path="type" type="string" required>
+  The input type. Supported values: `textfield`, `password`, `checkbox`, `dropdown`, `camera`.
+</ParamField>
+
+<ParamField path="description" type="string">
+  Longer explanation shown below the field label in settings.
+</ParamField>
+
+<ParamField path="required" type="boolean" default="false">
+  When `true`, the widget does not render until the user provides a value. Empty strings count as missing for `textfield` and `password` types.
+</ParamField>
+
+<ParamField path="placeholder" type="string">
+  Placeholder text shown inside `textfield` and `password` inputs.
+</ParamField>
+
+<ParamField path="default" type="any">
+  Default value used when no saved value exists. Must be a string for `textfield`, `password`, and `camera`; a boolean for `checkbox`; and a value that appears in `data` for `dropdown`.
+</ParamField>
+
+<ParamField path="label" type="string">
+  Label displayed next to the toggle. Only applies to `checkbox` preferences.
+</ParamField>
+
+<ParamField path="data" type="array" required>
+  Array of `{ title, value }` objects defining the options. Required for `dropdown` preferences. Each entry must have a non-empty `title` string and a `value`. If a `default` is set, it must match one of the `value` entries.
+</ParamField>
+
+## Supported types
+
+<AccordionGroup>
+  <Accordion title="textfield">
+    Single-line text input. The `default` must be a string if provided. Saves on Enter or when focus leaves the field.
+
+    ```json
+    {
+      "name": "apiToken",
+      "title": "API Token",
+      "type": "textfield",
+      "required": true,
+      "placeholder": "sk-…"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="password">
+    Same as `textfield` but the value is masked in the settings UI. The `default` must be a string if provided. Saves on Enter or when focus leaves the field.
+
+    ```json
+    {
+      "name": "secret",
+      "title": "Secret Key",
+      "type": "password",
+      "required": true
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="checkbox">
+    Boolean toggle. The `default` must be a boolean if provided. Use `label` to describe what the toggle controls. Saves immediately when toggled.
+
+    ```json
+    {
+      "name": "fitImage",
+      "title": "Fit Image",
+      "label": "Show the full image",
+      "type": "checkbox",
+      "default": true
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="dropdown">
+    Single-select picker. Requires a `data` array of `{ title, value }` objects. If a `default` is provided, it must match one of the `value` entries. Saves immediately when a selection changes.
+
+    ```json
+    {
+      "name": "theme",
+      "title": "Theme",
+      "type": "dropdown",
+      "default": "dark",
+      "data": [
+        { "title": "Dark", "value": "dark" },
+        { "title": "Light", "value": "light" }
+      ]
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="camera">
+    Camera selection picker backed by the host camera list. The `default` must be a string if provided. Use `useCameras()` in widget code to read the selected camera and its feed.
+
+    ```json
+    {
+      "name": "camera",
+      "title": "Camera",
+      "type": "camera"
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Editing preferences in Skylane
+
+Users edit widget preferences inside Skylane:
+
+1. Open **Settings**
+2. Go to **Widgets**
+3. Select the widget instance from the mirrored panel preview
+4. Open the **Configuration** tab
+5. Update the instance-specific preferences
+
+<CardGroup cols={2}>
+  <Card title="Manifest reference" icon="file-code" href="/sdk/manifest">
+    Full reference for the `skylane` block, including span and theme fields.
+  </Card>
+  <Card title="API hooks" icon="hook" href="/sdk/api/hooks">
+    `usePreference`, `useLocalStorage`, `useCameras`, and other host-backed hooks.
+  </Card>
+</CardGroup>

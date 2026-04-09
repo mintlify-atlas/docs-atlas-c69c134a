@@ -1,0 +1,388 @@
+---
+title: "React hooks in @skylane/api"
+description: "useLocalStorage, usePreference, useCameras, useMedia, useTheme, usePromise, and useFetch — React hooks for Skylane widget state and host data."
+---
+
+`@skylane/api` provides React hooks for persisted state, host-managed configuration values, and live host-backed resources. All hooks follow React's rules — call them at the top level of your widget function, not inside loops or conditions.
+
+## useLocalStorage
+
+```ts
+useLocalStorage(key: string, initialValue: any): [value, setValue]
+```
+
+Persists a value in the widget's local storage. State survives hot reloads and widget restarts and is scoped to the widget instance.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `key` | string | Storage key. Must be stable across renders. |
+| `initialValue` | any | Returned when no stored value exists for the key. |
+
+Returns `[value, setValue]`. `setValue` accepts a new value or an updater function `(current) => next`. Passing `undefined` removes the key and resets to `initialValue`.
+
+```tsx
+import { Button, Stack, Text, useLocalStorage } from "@skylane/api";
+
+export default function Widget({ environment }) {
+  const [count, setCount] = useLocalStorage("count", 0);
+
+  return (
+    <Stack spacing={10}>
+      <Text>Hello from Skylane</Text>
+      <Text tone="secondary">{`Span ${environment.span} • Count ${count}`}</Text>
+      <Button title="Increment" onClick={() => setCount((value) => value + 1)} />
+    </Stack>
+  );
+}
+```
+
+---
+
+## usePreference
+
+```ts
+usePreference(name: string): [value, setValue]
+```
+
+Reads a host-managed preference value declared in the widget manifest. Values are resolved before widget code runs, so the first render always has the preference available.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `name` | string | Preference name as declared in `skylane.preferences[].name`. |
+
+Returns `[value, setValue]`. `value` is `undefined` when the preference has no saved value and no `default`. `setValue` writes the value back to the host (optimistic update, no local state change on failure).
+
+Resolution order:
+1. Saved value for this widget instance
+2. Manifest `default`
+3. `undefined`
+
+```tsx
+import { Image, RoundedRect, usePreference } from "@skylane/api";
+
+export default function Widget() {
+  const [imageUrl] = usePreference("imageUrl");
+
+  return (
+    <RoundedRect frame={{ width: 72, height: 72 }} clipShape={{ type: "roundedRect", cornerRadius: 18 }}>
+      <Image src={imageUrl} contentMode="fit" />
+    </RoundedRect>
+  );
+}
+```
+
+---
+
+## useCameras
+
+```ts
+useCameras(): {
+  items: CameraItem[];
+  value: string | undefined;
+  setValue: (id: string) => void;
+  isLoading: boolean;
+  isPending: boolean;
+  error: Error | undefined;
+  refresh: () => void;
+}
+```
+
+Returns the list of available camera devices and the currently selected camera ID. Selection state is backed by the host and persisted per widget instance.
+
+| Field | Type | Description |
+|---|---|---|
+| `items` | `{ id: string; name: string; unavailable?: true }[]` | Available camera devices. |
+| `value` | string \| undefined | ID of the currently selected camera. |
+| `setValue` | `(id: string) => void` | Select a camera by ID. Optimistic — reverts on failure. |
+| `isLoading` | boolean | `true` while the device list is being fetched. |
+| `isPending` | boolean | `true` while a `setValue` call is in flight. |
+| `error` | Error \| undefined | Last fetch or selection error. |
+| `refresh` | `() => void` | Re-fetches the device list. |
+
+```tsx
+import { Camera, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuTriggerButton, Overlay, useCameras } from "@skylane/api";
+
+export default function Widget() {
+  const cameras = useCameras();
+
+  return (
+    <Camera>
+      <Overlay placement="top-end" inset="sm">
+        <DropdownMenu trigger={<DropdownMenuTriggerButton symbol="gearshape.fill" appearance="overlay" />}>
+          {cameras.isLoading
+            ? null
+            : cameras.items.map((cam) => (
+                <DropdownMenuCheckboxItem
+                  key={cam.id}
+                  checked={cam.id === cameras.value}
+                  onCheckedChange={() => cameras.setValue(cam.id)}
+                >
+                  {cam.name}
+                </DropdownMenuCheckboxItem>
+              ))}
+        </DropdownMenu>
+      </Overlay>
+    </Camera>
+  );
+}
+```
+
+---
+
+## useMedia
+
+```ts
+useMedia(): {
+  source: MediaSource | null;
+  playbackState: "playing" | "paused" | "stopped" | "unknown";
+  item: MediaItem | null;
+  timeline: MediaTimeline | null;
+  artwork: MediaArtwork | null;
+  availableActions: string[];
+  isLoading: boolean;
+  isPending: boolean;
+  error: Error | undefined;
+  refresh: () => void;
+  play(): void;
+  pause(): void;
+  togglePlayPause(): void;
+  nextTrack(): void;
+  previousTrack(): void;
+  openSourceApp(): void;
+}
+```
+
+Subscribes to now-playing state from the host and exposes transport controls. Media updates are pushed from the host — the widget does not poll. Transport methods send commands without optimistically overwriting local state.
+
+**State fields:**
+
+| Field | Type | Description |
+|---|---|---|
+| `source` | `{ id, name?, bundleIdentifier?, kind }` \| null | Source application info. |
+| `playbackState` | string | `"playing"`, `"paused"`, `"stopped"`, or `"unknown"`. |
+| `item` | `{ id?, title?, artist?, album? }` \| null | Current track metadata. |
+| `timeline` | `{ positionSeconds?, durationSeconds? }` \| null | Playback position and duration. |
+| `artwork` | `{ src?, width?, height? }` \| null | Artwork image. `src` is a host-managed `skylane-asset://` URL. |
+| `availableActions` | string[] | Actions the source currently supports. |
+
+**Transport methods:** `play()`, `pause()`, `togglePlayPause()`, `nextTrack()`, `previousTrack()`, `openSourceApp()`.
+
+```tsx
+import { Image, Inline, RoundedRect, Text, Toolbar, ToolbarButton, useMedia } from "@skylane/api";
+
+export default function Widget() {
+  const media = useMedia();
+
+  return (
+    <Inline spacing="md" alignment="center">
+      {media.artwork?.src && (
+        <RoundedRect frame={{ width: 48, height: 48 }} clipShape={{ type: "roundedRect", cornerRadius: 8 }}>
+          <Image src={media.artwork.src} contentMode="fill" />
+        </RoundedRect>
+      )}
+      <Text variant="body">{media.item?.title ?? "Nothing playing"}</Text>
+      <Toolbar>
+        <ToolbarButton symbol="backward.fill" onClick={() => media.previousTrack()} />
+        <ToolbarButton
+          symbol={media.playbackState === "playing" ? "pause.fill" : "play.fill"}
+          onClick={() => media.togglePlayPause()}
+        />
+        <ToolbarButton symbol="forward.fill" onClick={() => media.nextTrack()} />
+      </Toolbar>
+    </Inline>
+  );
+}
+```
+
+---
+
+## useTheme
+
+```ts
+useTheme(): Theme
+```
+
+Returns the resolved theme object for the current widget instance. Standard components resolve theme tokens automatically. Use `useTheme()` only when you are building bespoke layouts or shapes that the component layer does not cover.
+
+The theme object contains:
+
+| Key | Contents |
+|---|---|
+| `colors` | Surface, border, text, icon, and accent colors. |
+| `spacing` | Named spacing values: `xs`, `sm`, `md`, `lg`, `xl`. |
+| `radius` | Corner radius values: `sm`, `md`, `lg`, `full`. |
+
+```tsx
+import { RoundedRect, Text, useTheme } from "@skylane/api";
+
+export default function Widget() {
+  const theme = useTheme();
+
+  return (
+    <RoundedRect
+      fill={theme.colors.surfaceAccent}
+      strokeColor={theme.colors.borderAccent}
+      cornerRadius={theme.radius.md}
+      frame={{ maxWidth: "infinity" }}
+    >
+      <Text tone="onAccent" variant="label">Custom accent surface</Text>
+    </RoundedRect>
+  );
+}
+```
+
+---
+
+## usePromise
+
+```ts
+usePromise(fn: (signal: AbortSignal) => Promise<T>, deps: any[]): {
+  data: T | undefined;
+  isLoading: boolean;
+  error: Error | undefined;
+  revalidate: () => void;
+}
+```
+
+Runs an async factory function and tracks loading and error state. Re-runs when `deps` change. Aborts the in-flight promise when deps change before it resolves.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `fn` | async function | Receives an `AbortSignal`. Throw to surface an error. |
+| `deps` | array | Re-runs `fn` when any element changes. |
+
+```tsx
+import { Text, usePromise } from "@skylane/api";
+
+export default function Widget() {
+  const { data, isLoading, error } = usePromise(async (signal) => {
+    const res = await fetch("https://example.com/api/status", { signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }, []);
+
+  if (isLoading) return <Text tone="secondary">Loading…</Text>;
+  if (error) return <Text tone="destructive">{error.message}</Text>;
+  return <Text>{data?.status}</Text>;
+}
+```
+
+---
+
+## useFetch
+
+```ts
+useFetch(url: string, options?: RequestInit & { parseJson?: boolean }): {
+  data: T | undefined;
+  isLoading: boolean;
+  error: Error | undefined;
+  revalidate: () => void;
+}
+```
+
+Convenience wrapper around `usePromise` for `fetch`-based data loading. Re-fetches when `url` or `options` change. Throws if the response is not `ok`.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `url` | string | — | URL to fetch. |
+| `options.parseJson` | boolean | `true` | Parse response as JSON. Set to `false` to get the raw text. |
+| Other options | RequestInit | — | Forwarded directly to `fetch`. |
+
+```tsx
+import { Text, useFetch } from "@skylane/api";
+
+interface Status { message: string }
+
+export default function Widget() {
+  const { data, isLoading, error } = useFetch<Status>("https://example.com/api/status");
+
+  if (isLoading) return <Text tone="secondary">Loading…</Text>;
+  if (error) return <Text tone="destructive">{error.message}</Text>;
+  return <Text>{data?.message}</Text>;
+}
+```
+
+---
+
+## LocalStorage (static class)
+
+`LocalStorage` is a synchronous static class for direct storage access, exported alongside the hooks.
+
+```ts
+import { LocalStorage } from "@skylane/api";
+
+LocalStorage.getItem(key: string): any
+LocalStorage.setItem(key: string, value: any): any
+LocalStorage.removeItem(key: string): void
+LocalStorage.allItems(): Record<string, any>
+```
+
+Use `useLocalStorage` in React components. Use `LocalStorage` directly in event handlers or utility functions outside of the React rendering cycle.
+
+<Note>
+`LocalStorage.allItems()` returns only widget-owned storage. It does not include preference values. Read preference values with `usePreference`.
+</Note>
+
+---
+
+## openURL
+
+```ts
+openURL(url: string): Promise<void>
+```
+
+Opens a URL in the user's default browser. The call is forwarded to the host — widget code does not open browser windows directly.
+
+```tsx
+import { Button, openURL } from "@skylane/api";
+
+export default function Widget() {
+  return (
+    <Button
+      title="Open Dashboard"
+      onClick={() => openURL("https://example.com/dashboard")}
+    />
+  );
+}
+```
+
+---
+
+## LocalStorage vs preferences
+
+<AccordionGroup>
+  <Accordion title="When to use LocalStorage">
+    Use `LocalStorage` (and `useLocalStorage`) for state that the widget owns and controls:
+
+    - Cached counters or computed values
+    - Dismissed banners or completed onboarding state
+    - Any internal widget data that should persist across reloads
+
+    `LocalStorage` is widget-code controlled. The host does not read or write it.
+  </Accordion>
+  <Accordion title="When to use preferences">
+    Use `usePreference` for values that the user configures in Skylane settings:
+
+    - API tokens and account IDs
+    - User-chosen labels or display modes
+    - Feature flags the user has toggled
+
+    Preference values are host-controlled. They are declared in the manifest under `skylane.preferences`, edited in Skylane's per-instance configuration panel, and read through `usePreference("name")`. They are separate from `LocalStorage` and are not returned by `LocalStorage.allItems()`.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related
+
+<CardGroup cols={3}>
+  <Card title="Components" icon="layout-panel-left" href="/sdk/api/components">
+    Product UI components for cards, lists, forms, and menus.
+  </Card>
+  <Card title="Primitives" icon="layers" href="/sdk/api/primitives">
+    Low-level layout and shape primitives.
+  </Card>
+  <Card title="Preferences" icon="sliders" href="/sdk/preferences">
+    Declare manifest preferences and read them with usePreference.
+  </Card>
+</CardGroup>
